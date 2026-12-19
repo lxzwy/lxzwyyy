@@ -30,7 +30,7 @@ export default function Signup() {
         <h1 className="text-3xl font-bold">Create Account</h1>
 
         <p className="mt-2 text-white/50">
-          Create your profile account
+          Create your profile 
         </p>
 
         <input
