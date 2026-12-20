@@ -1,10 +1,11 @@
+
 "use client";
 
 import { useRef, useState, useEffect } from "react";
 import { supabase } from "../lib/supabase";
 
 export default function Home() {
-  const [entered, setEntered] = useState(false);
+  const [entered, setEntered] = useState(true);
 
   const [profile, setProfile] = useState({
     name: "",
@@ -34,13 +35,16 @@ export default function Home() {
         .eq("user_id", user.id)
         .single();
 
-      if (error || !data) return;
+      if (error || !data) {
+        console.error("Profile loading failed:", error);
+        return;
+      }
 
       setProfile({
-        name: data.display_name,
-        username: data.username,
-        bio: data.bio,
-        avatar_url: data.avatar_url,
+        name: data.display_name || "",
+        username: data.username || "",
+        bio: data.bio || "",
+        avatar_url: data.avatar_url || "",
         links: data.links || [],
       });
     };
@@ -48,31 +52,43 @@ export default function Home() {
     loadProfile();
   }, []);
 
-  const enterSite = () => {
+  // Enter website and start music
+  const enterSite = async () => {
+    console.log("WELCOME CLICKED");
     setEntered(true);
 
     if (audioRef.current) {
       audioRef.current.volume = volume / 100;
-      audioRef.current.play();
-      setPlaying(true);
+
+      try {
+        await audioRef.current.play();
+        setPlaying(true);
+      } catch (error) {
+        console.error("Music playback failed:", error);
+      }
     }
   };
 
-  const toggleMusic = () => {
+  // Play / pause music
+  const toggleMusic = async () => {
     if (!audioRef.current) return;
 
     if (audioRef.current.paused) {
-      audioRef.current.play();
-      setPlaying(true);
+      try {
+        await audioRef.current.play();
+        setPlaying(true);
+      } catch (error) {
+        console.error("Music playback failed:", error);
+      }
     } else {
       audioRef.current.pause();
       setPlaying(false);
     }
   };
 
+  // Volume control
   const changeVolume = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newVolume = Number(e.target.value);
-
     setVolume(newVolume);
 
     if (audioRef.current) {
@@ -80,9 +96,9 @@ export default function Home() {
     }
   };
 
+  // Music progress tracking
   useEffect(() => {
     const audio = audioRef.current;
-
     if (!audio) return;
 
     const updateProgress = () => {
@@ -98,9 +114,9 @@ export default function Home() {
     };
   }, []);
 
+  // Seek through music
   const changeProgress = (e: React.ChangeEvent<HTMLInputElement>) => {
     const audio = audioRef.current;
-
     if (!audio) return;
 
     const newProgress = Number(e.target.value);
@@ -120,25 +136,22 @@ export default function Home() {
         muted
         loop
         playsInline
+        preload="auto"
         className="absolute inset-0 h-full w-full object-cover"
       >
-        <source
-          src="/background/background.mp4"
-          type="video/mp4"
-        />
+        <source src="/rainbowsix.mp4" type="video/mp4" />
       </video>
 
       {/* Dark overlay */}
       <div className="absolute inset-0 bg-black/60" />
 
       {/* Music */}
-      <audio ref={audioRef} loop>
-        <source src="/music/song.mp3" type="audio/mpeg" />
+      <audio ref={audioRef} loop preload="auto">
+        <source src="/music/midclipstbh.mp3" type="audio/mpeg" />
       </audio>
 
       {!entered ? (
         <div className="relative z-10 text-center">
-
           <h1 className="text-5xl font-bold">
             {profile.name || "Lxzwy"}
           </h1>
@@ -153,7 +166,6 @@ export default function Home() {
           >
             Welcome
           </button>
-
         </div>
       ) : (
         <>
@@ -171,11 +183,11 @@ export default function Home() {
 
             {/* Name */}
             <h1 className="text-3xl font-bold text-purple-300 drop-shadow-[0_0_12px_rgba(168,85,247,0.7)]">
-              {profile.name}
+              {profile.name || "Lxzwy"}
             </h1>
 
             <p className="mt-1 text-sm text-white/40">
-              @{profile.username}
+              @{profile.username || "lxzwydev"}
             </p>
 
             <p className="mx-auto mt-5 max-w-md text-white/70">
@@ -200,7 +212,6 @@ export default function Home() {
                         ? "💬"
                         : "▶️"}
                     </span>
-
                     {link.name}
                   </a>
                 )
@@ -221,28 +232,19 @@ export default function Home() {
             >
               Log Out
             </button>
-
           </div>
 
           {/* Floating music player */}
           <div className="fixed bottom-6 left-6 z-50 w-80 rounded-2xl border border-purple-400/20 bg-black/60 p-4 shadow-2xl shadow-purple-500/20 backdrop-blur-xl">
 
             <div className="flex items-center gap-4">
-
               <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-purple-500/20 text-2xl">
                 🎵
               </div>
 
               <div className="min-w-0 flex-1 text-left">
-
-                <p className="truncate font-semibold">
-                  My Song
-                </p>
-
-                <p className="truncate text-xs text-white/40">
-                  Lxzwy
-                </p>
-
+                <p className="truncate font-semibold">My Song</p>
+                <p className="truncate text-xs text-white/40">Lxzwy</p>
               </div>
 
               <button
@@ -251,12 +253,10 @@ export default function Home() {
               >
                 {playing ? "⏸" : "▶"}
               </button>
-
             </div>
 
             {/* Progress bar */}
             <div className="mt-4">
-
               <input
                 type="range"
                 min="0"
@@ -265,15 +265,11 @@ export default function Home() {
                 onChange={changeProgress}
                 className="w-full accent-purple-500"
               />
-
             </div>
 
             {/* Volume */}
             <div className="mt-2 flex items-center gap-3">
-
-              <span className="text-sm">
-                🔊
-              </span>
+              <span className="text-sm">🔊</span>
 
               <input
                 type="range"
@@ -287,14 +283,10 @@ export default function Home() {
               <span className="w-8 text-right text-xs text-white/40">
                 {volume}
               </span>
-
             </div>
-
           </div>
         </>
       )}
-
     </main>
   );
 }
-
